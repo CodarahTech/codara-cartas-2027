@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Baralho da Floresta · Codara</title>
+  <meta name="description" content="Qual bicho da Amazônia combina com o seu momento? Escolha uma carta e receba um conselho bordado.">
+  <meta name="theme-color" content="#0C332C">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230C332C'/%3E%3Crect x='18' y='10' width='28' height='44' rx='5' fill='none' stroke='%23FAAA1F' stroke-width='4'/%3E%3C/svg%3E">
+
+  <!-- Prévia de link (WhatsApp, redes). og:image: 1200x630.
+       No deploy, trocar por URL absoluta (https://dominio/img/og-preview.jpg). -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Codara">
+  <meta property="og:title" content="Baralho da Floresta">
+  <meta property="og:description" content="Qual bicho da Amazônia combina com o seu momento? Escolha uma carta e receba um conselho bordado.">
+  <meta property="og:image" content="/img/og-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cartas bordadas do Baralho da Floresta, da Codara.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Baralho da Floresta">
+  <meta name="twitter:description" content="Qual bicho da Amazônia combina com o seu momento? Escolha uma carta e receba um conselho bordado.">
+  <meta name="twitter:image" content="/img/og-preview.jpg">
+
+  <link rel="preload" href="/img/verso.webp" as="image">
+  <link rel="preload" href="/img/titulo-baralho.webp" as="image">
+  <link rel="preload" href="/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body data-tela="abertura">
+  <!-- Logo global: aparece nas telas abertura e escolha (CSS esconde nas outras). -->
+  <header class="topo">
+    <img class="topo__logo" src="/img/logo-branca.png" width="1055" height="401" alt="Codara">
+  </header>
+
+  <main id="app">
+
+    <!-- ============ TELA 1 · ABERTURA ============ -->
+    <section class="tela tela--abertura" id="tela-abertura" data-tela="abertura" aria-labelledby="abertura-titulo" tabindex="-1">
+      <div class="leque leque--abertura" aria-hidden="true" data-leque>
+        <img class="leque__carta" src="/img/verso.webp" width="720" height="1280" alt="" data-leque-carta>
+        <img class="leque__carta" src="/img/verso.webp" width="720" height="1280" alt="" data-leque-carta>
+        <img class="leque__carta" src="/img/verso.webp" width="720" height="1280" alt="" data-leque-carta>
+      </div>
+
+      <h1 class="abertura__titulo" id="abertura-titulo">
+        <img src="/img/titulo-baralho.webp" width="892" height="555" alt="Baralho da Floresta">
+      </h1>
+      <p class="abertura__pergunta">Qual bicho da Amazônia combina com o seu momento?</p>
+
+      <form class="abertura__form" id="form-nome" novalidate>
+        <label class="campo__rotulo" for="campo-nome">Seu nome ou apelido</label>
+        <input class="campo" id="campo-nome" name="nome" type="text" maxlength="24"
+               placeholder="Ex.: Bia" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+        <button class="botao botao--primario" type="submit" id="botao-tirar">Quero tirar uma carta</button>
+      </form>
+    </section>
+
+    <!-- ============ TELA 2 · ESCOLHA ============ -->
+    <section class="tela tela--escolha" id="tela-escolha" data-tela="escolha" aria-labelledby="escolha-titulo" tabindex="-1" hidden>
+      <h2 class="tela__titulo tela__titulo--cursiva" id="escolha-titulo" tabindex="-1">Escolha uma carta</h2>
+      <p class="tela__sub">Pensa em como você está se sentindo agora.</p>
+
+      <div class="leque leque--escolha" id="leque-escolha" role="radiogroup" aria-labelledby="escolha-titulo" aria-describedby="escolha-dica">
+        <button class="verso" type="button" role="radio" aria-checked="false" aria-label="Carta 1 de 5" data-indice="0" tabindex="-1"><img src="/img/verso.webp" width="720" height="1280" alt=""></button>
+        <button class="verso" type="button" role="radio" aria-checked="false" aria-label="Carta 2 de 5" data-indice="1" tabindex="-1"><img src="/img/verso.webp" width="720" height="1280" alt=""></button>
+        <button class="verso" type="button" role="radio" aria-checked="true"  aria-label="Carta 3 de 5" data-indice="2" tabindex="0"><img src="/img/verso.webp" width="720" height="1280" alt=""></button>
+        <button class="verso" type="button" role="radio" aria-checked="false" aria-label="Carta 4 de 5" data-indice="3" tabindex="-1"><img src="/img/verso.webp" width="720" height="1280" alt=""></button>
+        <button class="verso" type="button" role="radio" aria-checked="false" aria-label="Carta 5 de 5" data-indice="4" tabindex="-1"><img src="/img/verso.webp" width="720" height="1280" alt=""></button>
+      </div>
+
+      <div class="tela__acoes">
+        <button class="botao botao--primario" type="button" id="botao-virar">Virar esta carta</button>
+        <p class="tela__nota" id="escolha-dica">São 5 cartas. Pode trocar antes de virar.</p>
+      </div>
+    </section>
+
+    <!-- ============ TELA 3 · CARTA ============ -->
+    <section class="tela tela--carta" id="tela-carta" data-tela="carta" data-fase="virando" aria-labelledby="carta-titulo" tabindex="-1" hidden>
+      <h2 class="tela__titulo tela__titulo--resultado" id="carta-titulo" tabindex="-1">Você tirou a carta!</h2>
+
+      <!-- Carta: verso e frente; .carta__miolo é o que gira em 3D. Preenchida por main.js. -->
+      <div class="carta" id="carta" data-bicho="">
+        <div class="carta__miolo" data-carta-miolo>
+          <div class="carta__face carta__face--verso" aria-hidden="true">
+            <img class="carta__verso" src="/img/verso.webp" width="720" height="1280" alt="">
+          </div>
+          <div class="carta__face carta__face--frente">
+            <img class="camada camada--fundo" data-camada="fundo" width="1080" height="1920" alt="">
+            <div class="camada camada--veu" data-camada="veu"></div>
+            <img class="camada camada--moldura" data-camada="moldura" width="1080" height="1920" alt="">
+            <img class="camada camada--chave-esq" data-camada="chave-esq" width="1080" height="1920" alt="">
+            <img class="camada camada--chave-dir" data-camada="chave-dir" width="1080" height="1920" alt="">
+            <img class="camada camada--bicho" data-camada="bicho" width="1080" height="1920" alt="">
+            <canvas class="camada camada--bordado" data-camada="bordado" width="1080" height="1920" aria-hidden="true"></canvas>
+            <div class="carta__textos" data-carta-textos>
+              <img class="carta__logo" src="/img/logo-branca.png" width="1055" height="401" alt="">
+              <h3 class="carta__nome">
+                <!-- imagem decorativa; o nome fica no texto ao lado (oculto, visível se a imagem falhar) -->
+                <img class="carta__titulo" data-camada="titulo" alt="">
+                <span class="carta__titulo-texto" data-carta-nome></span>
+              </h3>
+              <p class="carta__frase" data-carta-frase></p>
+              <p class="carta__rotulo">Para hoje</p>
+              <p class="carta__hoje" data-carta-hoje></p>
+              <p class="carta__site">codaratech.com.br</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tela__acoes carta-tela__acoes" data-carta-acoes>
+        <p class="carta-tela__apoio" data-carta-apoio data-revelar></p>
+        <button class="botao botao--primario" type="button" id="botao-compartilhar">Compartilhar minha carta</button>
+        <button class="botao botao--contorno" type="button" id="botao-outra">Tirar outra</button>
+      </div>
+    </section>
+
+    <!-- ============ TELA 4 · COMPARTILHAR ============ -->
+    <section class="tela tela--compartilhar" id="tela-compartilhar" data-tela="compartilhar" aria-labelledby="compartilhar-titulo" tabindex="-1" hidden>
+      <h2 class="tela__titulo tela__titulo--caixa-alta" id="compartilhar-titulo" tabindex="-1">Mostra pra alguém que é igualzinho</h2>
+
+      <div class="pilha">
+        <img class="pilha__verso" src="/img/verso.webp" width="720" height="1280" alt="" aria-hidden="true">
+        <img class="pilha__story" id="imagem-story" width="1080" height="1920" alt="">
+      </div>
+
+      <div class="tela__acoes">
+        <button class="botao botao--primario" type="button" data-acao="story">Postar no story</button>
+        <button class="botao botao--contorno" type="button" data-acao="amigo">Mandar pra um amigo</button>
+        <button class="botao botao--contorno" type="button" data-acao="baixar">Baixar imagem</button>
+        <p class="tela__nota compartilhar__status" id="compartilhar-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <aside class="faixa-marca" aria-labelledby="faixa-titulo">
+        <p class="faixa-marca__texto" id="faixa-titulo">Quer algo assim para a sua marca?</p>
+        <a class="botao botao--escuro" id="link-codara" target="_blank" rel="noopener"
+           href="https://wa.me/5568992368065?text=Oi!%20Vi%20o%20Baralho%20da%20Floresta%20e%20queria%20algo%20assim%20para%20a%20minha%20marca.">Falar com a Codara</a>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Anúncios para leitor de tela (resultado ao virar). -->
+  <p class="sr-only" id="anuncio" aria-live="polite" aria-atomic="true"></p>
+
+  <noscript><p class="sem-js">Ative o JavaScript para tirar a sua carta.</p></noscript>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
