@@ -1,6 +1,5 @@
 /**
  * main.js: máquina de estados, acessibilidade e carregamento.
- * 
  *
  * Telas (body[data-tela] e section[data-tela]): abertura -> escolha -> carta -> compartilhar.
  * "Tirar outra" volta para a escolha. O botão Voltar do navegador também navega entre telas.
@@ -57,14 +56,14 @@ const statusCompartilhar = $('#compartilhar-status');
 const anuncio = $('#anuncio');
 
 /* ------------------------------------------------------------------ */
-/* Estado (só em memória: nada vai para storage, cookie ou URL)        */
+/* Estado (só em memória; o nome nunca é guardado)                      */
 /* ------------------------------------------------------------------ */
 const estado = {
   tela: 'abertura',
   nome: '',
   selecionada: 2,     // índice do verso selecionado na tela 2
   carta: null,        // carta atual (objeto de cartas.js)
-  ultima: null,       // id da última carta tirada (o sorteio não repete)
+  embaralhando: false, // true enquanto as cartas embaralham na tela 2
   ocupado: false,     // true durante a sequência de virada
   pontos: null,       // conteúdo de pontos.json (null se não carregou)
 };
@@ -228,12 +227,14 @@ function mostrarTela(nome, { empurrar = true } = {}) {
 }
 
 /** Troca animada padrão: sai a atual, entra a nova, foco no título da nova. */
-async function irPara(nome, { empurrar = true } = {}) {
+async function irPara(nome, { empurrar = true, junto = null } = {}) {
   const de = telas[estado.tela];
   if (estado.tela !== nome) await seguro(() => motion.sairTela(de));
   mostrarTela(nome, { empurrar });
   focar(titulosTela[nome]);
-  await seguro(() => motion.entrarTela(telas[nome]));
+  const entrada = seguro(() => motion.entrarTela(telas[nome]));
+  if (junto) await seguro(junto);   // começa junto com a entrada da tela
+  await entrada;
 }
 
 /* ------------------------------------------------------------------ */
@@ -275,16 +276,24 @@ function resetarEscolha() {
   selecionar(2);
 }
 
-async function abrirEscolha({ empurrar = true } = {}) {
+async function abrirEscolha({ empurrar = true, voltas = 2 } = {}) {
   titulosTela.escolha.textContent = tituloEscolha();
   resetarEscolha();
-  await irPara('escolha', { empurrar });
+  estado.embaralhando = true;
+  await irPara('escolha', { empurrar, junto: () => motion.embaralhar(versos, { voltas }) });
+  estado.embaralhando = false;
+  if (estado.tela !== 'escolha' || estado.ocupado) return;   // saiu da tela no meio
   motion.iniciarEscolha(versos);
 }
 
 versos.forEach((v, i) => {
-  v.addEventListener('click', () => { if (!estado.ocupado) selecionar(i, { focarVerso: true }); });
+  v.addEventListener('click', () => { if (!estado.ocupado && !estado.embaralhando) selecionar(i, { focarVerso: true }); });
 });
+
+// tocar ou teclar durante o embaralhar pula direto para o leque aberto
+['pointerdown', 'keydown'].forEach((tipo) => telas.escolha.addEventListener(tipo, () => {
+  if (estado.embaralhando) motion.pular();
+}, { capture: true }));
 
 const TECLAS = {
   ArrowRight: +1, ArrowDown: +1, ArrowLeft: -1, ArrowUp: -1,
@@ -292,7 +301,7 @@ const TECLAS = {
 
 // Setas trocam a carta em qualquer ponto da tela 2; dentro do grupo o foco acompanha.
 telas.escolha.addEventListener('keydown', (e) => {
-  if (estado.ocupado || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (estado.ocupado || estado.embaralhando || e.altKey || e.ctrlKey || e.metaKey) return;
   const dentroDoGrupo = leque.contains(document.activeElement);
   let alvo = null;
   if (e.key in TECLAS) alvo = estado.selecionada + TECLAS[e.key];
@@ -308,9 +317,36 @@ botaoVirar.addEventListener('click', () => virar());
 /* ------------------------------------------------------------------ */
 /* Tela 3 · Virada e carta                                             */
 /* ------------------------------------------------------------------ */
+/** Número ao acaso entre 0 e n - 1. Mistura o gerador seguro do navegador com o instante
+ *  exato do toque, para não depender só de Math.random. */
+function acaso(n) {
+  let v = Math.floor(performance.now() * 1000) ^ Date.now() ^ Math.floor(Math.random() * 4294967296);
+  try { v ^= crypto.getRandomValues(new Uint32Array(1))[0]; } catch { /* sem gerador seguro: seguem os outros */ }
+  v = Math.imul(v ^ (v >>> 16), 0x45d9f3b);
+  v = Math.imul(v ^ (v >>> 16), 0x45d9f3b);
+  return ((v ^ (v >>> 16)) >>> 0) % n;
+}
+
+/* Cartas que este aparelho já tirou: nenhuma volta antes de saírem as cinco, mesmo recarregando.
+   Guarda só os ids das cartas (nunca o nome). Sem armazenamento, vale enquanto a página estiver aberta. */
+const CHAVE_TIRADAS = 'baralho-tiradas';
+let tiradas = [];
+try {
+  const salvas = JSON.parse(localStorage.getItem(CHAVE_TIRADAS));
+  if (Array.isArray(salvas)) tiradas = salvas.filter((id) => CARTAS.some((c) => c.id === id));
+} catch { /* sem armazenamento */ }
+
 function sortear() {
-  const opcoes = CARTAS.filter((c) => c.id !== estado.ultima);
-  return opcoes[Math.floor(Math.random() * opcoes.length)];
+  let opcoes = CARTAS.filter((c) => !tiradas.includes(c.id));
+  if (!opcoes.length) {
+    const ultima = tiradas[tiradas.length - 1];
+    tiradas = [];
+    opcoes = CARTAS.filter((c) => c.id !== ultima);
+  }
+  const carta = opcoes[acaso(opcoes.length)];
+  tiradas.push(carta.id);
+  try { localStorage.setItem(CHAVE_TIRADAS, JSON.stringify(tiradas)); } catch { /* sem armazenamento */ }
+  return carta;
 }
 
 function pularAnimacoes() {
@@ -352,13 +388,12 @@ function prepararTelaCarta() {
 }
 
 async function virar() {
-  if (estado.ocupado || estado.tela !== 'escolha') return;
+  if (estado.ocupado || estado.embaralhando || estado.tela !== 'escolha') return;
   estado.ocupado = true;
   botaoVirar.disabled = true;
 
   const carta = sortear();
   estado.carta = carta;
-  estado.ultima = carta.id;
 
   const escolhida = versos[estado.selecionada];
   const outras = versos.filter((v) => v !== escolhida);
@@ -408,7 +443,7 @@ $('#botao-outra').addEventListener('click', async () => {
   if (estado.ocupado) return;
   motion.pararDetalhe();
   bordado.limpar(cartaEl, canvasBordado);
-  await abrirEscolha();
+  await abrirEscolha({ voltas: 1 });
 });
 
 $('#botao-compartilhar').addEventListener('click', async () => {
@@ -467,6 +502,7 @@ window.addEventListener('popstate', (e) => {
     history.pushState({ tela: 'carta' }, '');
     return;
   }
+  if (estado.embaralhando) motion.pular();
   motion.pararEscolha();
   motion.pararDetalhe();
   if (telaAlvo === 'abertura') {

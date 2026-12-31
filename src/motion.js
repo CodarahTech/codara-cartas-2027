@@ -196,6 +196,104 @@ export function iniciarEscolha(versos) {
   });
 }
 
+/* Embaralhar: o monte se divide em dois, as metades se entrelaçam e as cartas abrem no leque. */
+const CARTAS_EXTRAS = 4;            // versos só de enfeite, para o monte ter volume
+
+/** Leva uma carta a um ponto do monte (centro do leque), descontando a pose do CSS. */
+function posarNoMonte(el) {
+  const css = getComputedStyle(el);
+  const giro = parseFloat(css.rotate) || 0;
+  const [tx = 0, ty = 0] = css.translate === 'none' ? [] : css.translate.split(' ').map((v, i) => (
+    v.endsWith('%') ? (parseFloat(v) / 100) * (i ? el.offsetHeight : el.offsetWidth) : parseFloat(v)
+  ));
+  const rad = (-giro * Math.PI) / 180;
+  const p = pose(el);
+  // aberta: 0 = no monte, 1 = no lugar do leque
+  const m = { x: 0, y: 0, r: 0, aberta: 0 };
+  m.pintar = () => {
+    const falta = 1 - m.aberta;
+    const dx = m.x - tx * falta;
+    const dy = m.y - ty * falta;
+    p.x = dx * Math.cos(rad) - dy * Math.sin(rad);
+    p.y = dx * Math.sin(rad) + dy * Math.cos(rad);
+    p.r = m.r - giro * falta;
+    p.pintar();
+  };
+  return m;
+}
+
+export function embaralhar(versos, { voltas = 2 } = {}) {
+  if (!versos.length || reduzido()) return Promise.resolve();
+  const leque = versos[0].parentElement;
+  const extras = Array.from({ length: CARTAS_EXTRAS }, () => {
+    const el = document.createElement('div');
+    el.className = 'verso verso--extra';
+    el.setAttribute('aria-hidden', 'true');
+    el.append(versos[0].querySelector('img').cloneNode());
+    leque.prepend(el);
+    return el;
+  });
+  leque.classList.add('is-embaralhando');
+
+  const largura = versos[0].offsetWidth;
+  // alterna cartas de verdade e de enfeite: V E V E V E V E V
+  let monte = versos.flatMap((v, i) => (extras[i] ? [v, extras[i]] : [v]));
+  const estados = new Map(monte.map((el) => [el, posarNoMonte(el)]));
+  const altura = (i) => -i * 1.6;   // cada carta um fio acima da outra
+  const empilhar = (ordem) => ordem.forEach((el, i) => { el.style.zIndex = String(10 + i); });
+  empilhar(monte);
+  monte.forEach((el, i) => { const m = estados.get(el); m.y = altura(i); m.pintar(); });
+
+  const tl = gsap.timeline();
+  const mover = (el, alvo, quando) => {
+    const m = estados.get(el);
+    tl.to(m, { ...alvo, onUpdate: m.pintar }, quando);
+  };
+
+  let t = 0.22;
+  for (let v = 0; v < voltas; v += 1) {
+    const corte = Math.ceil(monte.length / 2);
+    const metades = [monte.slice(0, corte), monte.slice(corte)];
+    // divide o monte
+    metades.forEach((metade, k) => {
+      const lado = k ? 1 : -1;
+      metade.forEach((el, i) => mover(el, {
+        x: lado * largura * 0.58, y: altura(i) - (k ? largura * 0.1 : 0), r: lado * (7 + i * 1.6),
+        duration: 0.26, ease: 'power2.out',
+      }, t + i * 0.012));
+    });
+    t += 0.33;
+    // entrelaça: uma de cada metade
+    const nova = [];
+    for (let i = 0; i < corte; i += 1) metades.forEach((metade) => { if (metade[i]) nova.push(metade[i]); });
+    tl.call(empilhar, [nova], t);
+    nova.forEach((el, i) => mover(el, {
+      x: 0, y: altura(i), r: 0, duration: 0.2, ease: 'power2.in',
+    }, t + i * 0.032));
+    t += 0.2 + nova.length * 0.032 + 0.05;
+    monte = nova;
+  }
+
+  // abre o leque; as de enfeite ficam embaixo e somem
+  tl.call(() => {
+    extras.forEach((el) => { el.style.zIndex = '0'; });
+    versos.forEach((el) => { el.style.removeProperty('z-index'); });
+  }, null, t);
+  versos.forEach((el, i) => mover(el, {
+    x: 0, y: 0, r: 0, aberta: 1, duration: 0.55, ease: 'back.out(1.25)',
+  }, t + Math.abs(i - 2) * 0.05));
+  extras.forEach((el) => {
+    const p = pose(el);
+    tl.to(p, { o: 0, duration: 0.12, onUpdate: p.pintar }, t + 0.1);
+  });
+
+  return rodar(tl).then(() => {
+    monte.forEach((el) => { soltar(el); el.style.removeProperty('z-index'); });
+    extras.forEach((el) => el.remove());
+    leque.classList.remove('is-embaralhando');
+  });
+}
+
 export function pararEscolha() {
   boias.forEach((t) => t.kill());
   boias = [];
@@ -368,9 +466,9 @@ function palpebras(img) {
   const pontos = ultimosPontos();
   const lista = pontos?.camadas?.['bicho-onca'];
   if (!lista) return null;
-  // branco e verde entre as linhas 71 e 80 são os olhos
+  // branco e verde entre as linhas 55 e 64 são os olhos
   const coresDoOlho = [BRANCO_OLHO, VERDE_OLHO].map((cor) => pontos.cores.indexOf(cor));
-  const olhos = lista.filter((p) => p[1] >= 71 && p[1] <= 80 && coresDoOlho.includes(p[2]));
+  const olhos = lista.filter((p) => p[1] >= 55 && p[1] <= 64 && coresDoOlho.includes(p[2]));
   if (!olhos.length) return null;
 
   const lados = [olhos.filter((p) => p[0] < 54), olhos.filter((p) => p[0] >= 54)].filter((l) => l.length);
@@ -429,10 +527,10 @@ export function iniciarDetalhe(carta, bicho) {
   let extra = null;
 
   if (bicho === 'arara') {
-    gsap.set(img, { transformOrigin: '50% 61%' });          // pés no galho
+    gsap.set(img, { transformOrigin: '50% 53.7%' });          // pés no galho
     animacao = balanco(img, 'rotation', 1.6, 4.2);
   } else if (bicho === 'preguica') {
-    gsap.set(img, { transformOrigin: '50% 25%' });          // pendurada pelo galho
+    gsap.set(img, { transformOrigin: '50% 16.7%' });          // pendurada pelo galho
     animacao = balanco(img, 'rotation', 2.2, 5.2);
   } else if (bicho === 'boto') {
     animacao = balanco(img, 'yPercent', 0.9, 3.6);
@@ -443,12 +541,12 @@ export function iniciarDetalhe(carta, bicho) {
       .to(extra, { opacity: 1, duration: 0.07 })
       .to(extra, { opacity: 0, duration: 0.1 }, '+=0.11');
   } else if (bicho === 'formiga') {
-    // a folha ocupa as linhas 49 a 78: uma cópia recortada treme sozinha
-    const corte = `${((790 / 1920) * 100).toFixed(3)}%`;
+    // a folha ocupa as linhas 33 a 62: uma cópia recortada treme sozinha
+    const corte = `${((630 / 1920) * 100).toFixed(3)}%`;
     extra = img.cloneNode();
     extra.removeAttribute('data-camada');
     gsap.set(img, { clipPath: `inset(${corte} 0 0 0)` });
-    gsap.set(extra, { clipPath: `inset(0 0 calc(100% - ${corte}) 0)`, transformOrigin: '56% 41%' });
+    gsap.set(extra, { clipPath: `inset(0 0 calc(100% - ${corte}) 0)`, transformOrigin: '56% 32.7%' });
     img.after(extra);
     animacao = gsap.timeline({ repeat: -1, repeatDelay: 1.6, delay: 0.5 })
       .to(extra, { rotation: 1.5, duration: 0.11, ease: 'sine.out' })

@@ -216,6 +216,8 @@ body[data-tela="compartilhar"] .topo { display: none; }
   align-items: stretch;
   gap: 12px;
   width: 100%;
+  position: relative;           /* acima da sombra das cartas */
+  z-index: 6;
 }
 
 /* ---------- Botões (>= 48 px de alvo de toque) ---------- */
@@ -384,6 +386,9 @@ body[data-tela="compartilhar"] .topo { display: none; }
   box-shadow: 0 0 0 4px var(--amarelo), 0 16px 34px rgba(0, 0, 0, 0.45);
 }
 .verso:focus-visible { outline-offset: 8px; }
+/* enquanto embaralha, nenhuma carta aparece marcada */
+.leque--escolha.is-embaralhando .verso { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36); outline: none; }
+.verso--extra { pointer-events: none; }
 
 /* ---------- Carta (tela 3) ---------- */
 .carta {
@@ -428,10 +433,7 @@ body[data-tela="compartilhar"] .topo { display: none; }
   pointer-events: none;
 }
 .camada--veu {
-  background: linear-gradient(to bottom,
-    rgba(12, 51, 44, 0) 44%,
-    rgba(12, 51, 44, 0.78) 62%,
-    rgba(12, 51, 44, 0.92) 100%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 46%, rgba(0, 0, 0, 0.2) 66%, rgba(0, 0, 0, 0.26) 100%);
 }
 .camada.is-erro { display: none; }
 
@@ -455,19 +457,18 @@ body[data-tela="compartilhar"] .topo { display: none; }
   text-align: center;
   pointer-events: none;
 }
-.carta__logo { position: absolute; top: 9%; width: 18cqw; height: auto; }
 /* nome em cursiva bordada: topo e largura em proporção da carta de 1080 x 1920 */
 .carta__nome { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
 .carta__titulo { height: auto; }
-.carta[data-bicho="arara"] .carta__nome { top: 54.08%; }
+.carta[data-bicho="arara"] .carta__nome { top: 47.2%; }
 .carta[data-bicho="arara"] .carta__titulo { width: 65.65cqw; }
-.carta[data-bicho="onca"] .carta__nome { top: 52.23%; }
+.carta[data-bicho="onca"] .carta__nome { top: 45.6%; }
 .carta[data-bicho="onca"] .carta__titulo { width: 46.30cqw; }
-.carta[data-bicho="preguica"] .carta__nome { top: 54.61%; }
-.carta[data-bicho="preguica"] .carta__titulo { width: 70.28cqw; }
-.carta[data-bicho="boto"] .carta__nome { top: 54.39%; }
+.carta[data-bicho="preguica"] .carta__nome { top: 47.8%; }
+.carta[data-bicho="preguica"] .carta__titulo { width: 64cqw; }
+.carta[data-bicho="boto"] .carta__nome { top: 47.8%; }
 .carta[data-bicho="boto"] .carta__titulo { width: 54.63cqw; }
-.carta[data-bicho="formiga"] .carta__nome { top: 54.36%; }
+.carta[data-bicho="formiga"] .carta__nome { top: 47.6%; }
 .carta[data-bicho="formiga"] .carta__titulo { width: 70.19cqw; }
 .carta__titulo-texto {
   position: absolute;
@@ -489,10 +490,10 @@ body[data-tela="compartilhar"] .topo { display: none; }
   line-height: 1.2;
 }
 /* posições em proporção da carta para casar com a moldura; larguras param antes dos arabescos */
-.carta__frase  { margin-top: calc(100cqw * 16 / 9 * 0.7285); width: 66cqw; font-weight: 700; font-size: 4.9cqw; line-height: 1.12; text-wrap: balance; }
-.carta__rotulo { margin-top: 1.5cqw; font-family: var(--fonte-titulo); font-size: 2.35cqw; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: #FFC65C; }
-.carta__hoje   { margin-top: 0.6cqw; width: 62cqw; font-weight: 500; font-size: 3.75cqw; line-height: 1.18; text-wrap: balance; }
-.carta__site   { position: absolute; top: 88%; font-weight: 600; font-size: 2.6cqw; line-height: 1.2; }
+.carta__frase  { margin-top: calc(100cqw * 16 / 9 * 0.657); width: 74cqw; font-weight: 700; font-size: 5.9cqw; line-height: 1.16; text-wrap: balance; }
+.carta__rotulo { margin-top: 3cqw; font-family: var(--fonte-titulo); font-size: 3cqw; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: #FFC65C; }
+.carta__hoje   { margin-top: 0.8cqw; width: 70cqw; font-weight: 500; font-size: 4.7cqw; line-height: 1.22; text-wrap: balance; }
+.carta__site   { position: absolute; top: 86.3%; font-weight: 600; font-size: 3.5cqw; line-height: 1.2; }
 
 /* ---------- Tela 3 · Fases ---------- */
 .tela--carta {
@@ -610,7 +611,8 @@ body[data-tela="compartilhar"] .topo { display: none; }
   .abertura__pergunta { font-size: clamp(16px, 4.4vw, 18px); }
   .abertura__form { gap: 8px; }
   .campo { padding: 10px 14px; font-size: 16px; }
-  .leque--escolha { margin: 18px 0 6px; }
+  .leque--escolha { --verso-w: clamp(92px, min(36vw, 19svh), 140px); margin: 16px 0 4px; }
+  .tela--escolha .tela__titulo--cursiva { font-size: clamp(40px, 12.4vw, 54px); }
   .carta { width: clamp(148px, min(72vw, calc((100svh - 262px) * 9 / 16)), 230px); }
 }
 
@@ -939,6 +941,18 @@ body[data-tela="compartilhar"] .topo { display: none; }
     grid-row: 5;
     margin-top: 0;
   }
+}
+
+/* ---------- Tela 3 no celular em pé: carta maior ----------
+   Os dois botões ficam lado a lado e o texto de apoio desce, para a carta usar a altura
+   (navegadores dentro de apps deixam bem menos altura livre). */
+@media (max-width: 767px) and (orientation: portrait) {
+  .tela--carta { gap: 12px; padding-top: calc(12px + var(--seguro-topo)); }
+  .tela--carta .carta { width: clamp(200px, min(84vw, calc((100svh - 128px) * 9 / 16)), 420px); }
+  .tela--carta .carta-tela__acoes { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+  .tela--carta .carta-tela__acoes .botao { flex: 1 1 0; min-height: 50px; padding: 10px 12px; font-size: clamp(13px, 3.9vw, 16px); white-space: nowrap; }
+  .tela--carta .carta-tela__apoio { order: 3; flex: 1 0 100%; margin: 2px auto 0; }
+  .so-largo { display: none; }
 }
 
 /* ---------- Título sendo escrito, da esquerda para a direita ---------- */
